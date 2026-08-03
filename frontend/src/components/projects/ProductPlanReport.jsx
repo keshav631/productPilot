@@ -128,6 +128,69 @@ function ProductPlanReport({ content }) {
       >
         <RoadmapTimeline phases={content.roadmap || []} />
       </ReportCard>
+
+      {content.marketOverview ? (
+        <ReportCard
+          icon="MO"
+          title="Market Overview"
+          subtitle="Live research context"
+          copyText={contentToCopyText('Market Overview', content.marketOverview)}
+        >
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink-muted">
+            {content.marketOverview}
+          </p>
+        </ReportCard>
+      ) : null}
+
+      {(content.industryTrends || []).length > 0 ? (
+        <ReportCard
+          icon="IT"
+          title="Industry Trends"
+          subtitle="Current market direction"
+          copyText={contentToCopyText('Industry Trends', content.industryTrends)}
+        >
+          <RequirementList items={content.industryTrends} variant="check" />
+        </ReportCard>
+      ) : null}
+
+      {(content.competitorInsights || []).length > 0 ? (
+        <ReportCard
+          icon="CI"
+          title="Competitor Insights"
+          subtitle="Alternatives and positioning"
+          copyText={contentToCopyText(
+            'Competitor Insights',
+            content.competitorInsights
+          )}
+        >
+          <RequirementList items={content.competitorInsights} variant="check" />
+        </ReportCard>
+      ) : null}
+
+      {(content.businessOpportunities || []).length > 0 ? (
+        <ReportCard
+          icon="BO"
+          title="Business Opportunities"
+          subtitle="Where to focus first"
+          copyText={contentToCopyText(
+            'Business Opportunities',
+            content.businessOpportunities
+          )}
+        >
+          <RequirementList items={content.businessOpportunities} variant="check" />
+        </ReportCard>
+      ) : null}
+
+      {(content.potentialRisks || []).length > 0 ? (
+        <ReportCard
+          icon="PR"
+          title="Potential Risks"
+          subtitle="What could go wrong"
+          copyText={contentToCopyText('Potential Risks', content.potentialRisks)}
+        >
+          <RequirementList items={content.potentialRisks} variant="check" />
+        </ReportCard>
+      ) : null}
     </div>
   )
 }

@@ -18,6 +18,11 @@ const generatedContentSchema = new mongoose.Schema(
     nonFunctionalRequirements: { type: [String], default: [] },
     mvpScope: { type: [String], default: [] },
     roadmap: { type: [roadmapPhaseSchema], default: [] },
+    marketOverview: { type: String, default: '' },
+    industryTrends: { type: [String], default: [] },
+    competitorInsights: { type: [String], default: [] },
+    businessOpportunities: { type: [String], default: [] },
+    potentialRisks: { type: [String], default: [] },
   },
   { _id: false }
 )

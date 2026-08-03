@@ -13,7 +13,7 @@ router = APIRouter()
 @router.post("/generate-product-plan", response_model=ProductPlanGenerateResponse)
 def create_product_plan(payload: ProductPlanRequest):
     try:
-        result = compiled_graph.invoke({"idea": payload.idea})
+        result = compiled_graph.invoke({"idea": payload.idea, "retry_count": 0})
         plan = result.get("generated_report")
         if not plan:
             raise ValueError("Graph did not return generated_report")

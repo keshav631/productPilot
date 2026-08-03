@@ -77,7 +77,7 @@ def run_reviewer(generated_report: dict) -> dict:
 
 
 def reviewer_node(state: ProductState) -> dict:
-    print("Reviewer Node Executed")
+    print("Reviewer Executed")
     report = state.get("generated_report") or {}
     review = run_reviewer(report)
     return {

@@ -176,6 +176,7 @@ Copy from `backend/.env.example`:
 Copy from `ai-service/.env.example`:
 
 - `GROQ_API_KEY=...` (must be saved to disk)
+- `TAVILY_API_KEY=...` (optional; Research Agent uses Tavily web search. If missing/invalid, research continues with LLM-only fallback)
 
 ---
 

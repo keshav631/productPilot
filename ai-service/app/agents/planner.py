@@ -109,7 +109,36 @@ def _extract_json(text: str) -> dict:
     return json.loads(cleaned)
 
 
-def run_planner(idea: str) -> dict:
+def _build_user_message(
+    idea: str,
+    existing_report: dict | None = None,
+    feedback: str | None = None,
+) -> str:
+    if existing_report and feedback:
+        return (
+            "Improve the existing product plan based on the reviewer feedback.\n"
+            "Improve ONLY the weak parts mentioned in the review.\n"
+            "Do NOT regenerate everything unnecessarily.\n"
+            "Keep the same JSON schema and keys.\n"
+            "Return JSON only.\n\n"
+            f"Idea:\n{idea.strip()}\n\n"
+            f"Reviewer Feedback:\n{feedback.strip()}\n\n"
+            "Existing Product Plan JSON:\n"
+            f"{json.dumps(existing_report, ensure_ascii=True)}"
+        )
+
+    return (
+        "Create a realistic, startup-oriented product plan for this idea. "
+        "Return JSON only using the required schema.\n\n"
+        f"Idea:\n{idea.strip()}"
+    )
+
+
+def run_planner(
+    idea: str,
+    existing_report: dict | None = None,
+    feedback: str | None = None,
+) -> dict:
     client = get_client()
     completion = client.chat.completions.create(
         model=GROQ_MODEL,
@@ -117,11 +146,7 @@ def run_planner(idea: str) -> dict:
             {"role": "system", "content": SYSTEM_PROMPT},
             {
                 "role": "user",
-                "content": (
-                    "Create a realistic, startup-oriented product plan for this idea. "
-                    "Return JSON only using the required schema.\n\n"
-                    f"Idea:\n{idea.strip()}"
-                ),
+                "content": _build_user_message(idea, existing_report, feedback),
             },
         ],
         temperature=GROQ_TEMPERATURE,
@@ -136,7 +161,30 @@ def run_planner(idea: str) -> dict:
 
 
 def planner_node(state: ProductState) -> dict:
-    print("Planner Node Executed")
+    print("Planner Executed")
+
     idea = state.get("idea", "")
+    existing_report = state.get("generated_report")
+    feedback = state.get("review_feedback")
+    retry_count = int(state.get("retry_count") or 0)
+
+    # Improvement mode: prior report + reviewer feedback present
+    if existing_report and feedback:
+        next_retry = retry_count + 1
+        print(f"Retry Count = {next_retry}")
+        report = run_planner(
+            idea,
+            existing_report=existing_report,
+            feedback=feedback,
+        )
+        return {
+            "generated_report": report,
+            "retry_count": next_retry,
+        }
+
+    print(f"Retry Count = {retry_count}")
     report = run_planner(idea)
-    return {"generated_report": report}
+    return {
+        "generated_report": report,
+        "retry_count": retry_count,
+    }

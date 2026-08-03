@@ -16,3 +16,9 @@ def get_groq_api_key() -> str:
     if not key:
         raise ValueError("GROQ_API_KEY is not set")
     return key
+
+
+def get_tavily_api_key() -> str:
+    """Optional. Empty key triggers graceful LLM-only research fallback."""
+    load_dotenv(dotenv_path=ENV_PATH, override=True)
+    return os.getenv("TAVILY_API_KEY", "").strip()

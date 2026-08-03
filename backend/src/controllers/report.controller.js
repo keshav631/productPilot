@@ -49,6 +49,11 @@ async function generateProjectReport(req, res) {
           nonFunctionalRequirements: plan.nonFunctionalRequirements || [],
           mvpScope: plan.mvpScope || [],
           roadmap: plan.roadmap || [],
+          marketOverview: plan.marketOverview || '',
+          industryTrends: plan.industryTrends || [],
+          competitorInsights: plan.competitorInsights || [],
+          businessOpportunities: plan.businessOpportunities || [],
+          potentialRisks: plan.potentialRisks || [],
         },
       },
       {
