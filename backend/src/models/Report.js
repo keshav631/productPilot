@@ -1,0 +1,44 @@
+const mongoose = require('mongoose')
+
+const roadmapPhaseSchema = new mongoose.Schema(
+  {
+    phase: { type: String, required: true },
+    tasks: { type: [String], default: [] },
+  },
+  { _id: false }
+)
+
+const generatedContentSchema = new mongoose.Schema(
+  {
+    executiveSummary: { type: String, required: true },
+    problemStatement: { type: String, required: true },
+    targetAudience: { type: [String], default: [] },
+    coreFeatures: { type: [String], default: [] },
+    functionalRequirements: { type: [String], default: [] },
+    nonFunctionalRequirements: { type: [String], default: [] },
+    mvpScope: { type: [String], default: [] },
+    roadmap: { type: [roadmapPhaseSchema], default: [] },
+  },
+  { _id: false }
+)
+
+const reportSchema = new mongoose.Schema(
+  {
+    projectId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Project',
+      required: true,
+      unique: true,
+      index: true,
+    },
+    generatedContent: {
+      type: generatedContentSchema,
+      required: true,
+    },
+  },
+  {
+    timestamps: true,
+  }
+)
+
+module.exports = mongoose.model('Report', reportSchema)
