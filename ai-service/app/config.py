@@ -12,6 +12,7 @@ GROQ_MAX_TOKENS = 1024
 
 
 def get_groq_api_key() -> str:
+    load_dotenv(dotenv_path=ENV_PATH, override=True)
     key = os.getenv("GROQ_API_KEY", "").strip()
     if not key:
         raise ValueError("GROQ_API_KEY is not set")

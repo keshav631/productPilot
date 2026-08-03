@@ -8,12 +8,16 @@ from app.config import (
 )
 
 _client = None
+_client_api_key = None
 
 
 def get_client() -> Groq:
-    global _client
-    if _client is None:
-        _client = Groq(api_key=get_groq_api_key())
+    """Return a Groq client, recreating it if the API key in .env changed."""
+    global _client, _client_api_key
+    api_key = get_groq_api_key()
+    if _client is None or _client_api_key != api_key:
+        _client = Groq(api_key=api_key)
+        _client_api_key = api_key
     return _client
 
 

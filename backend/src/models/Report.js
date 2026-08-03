@@ -23,6 +23,18 @@ const generatedContentSchema = new mongoose.Schema(
     competitorInsights: { type: [String], default: [] },
     businessOpportunities: { type: [String], default: [] },
     potentialRisks: { type: [String], default: [] },
+    primaryPersona: { type: mongoose.Schema.Types.Mixed, default: {} },
+    secondaryPersona: { type: mongoose.Schema.Types.Mixed, default: {} },
+    userStories: { type: [String], default: [] },
+    userJourney: { type: [String], default: [] },
+    mustHave: { type: [String], default: [] },
+    shouldHave: { type: [String], default: [] },
+    couldHave: { type: [String], default: [] },
+    wontHave: { type: [String], default: [] },
+    sprint1: { type: [String], default: [] },
+    sprint2: { type: [String], default: [] },
+    sprint3: { type: [String], default: [] },
+    estimatedTimeline: { type: String, default: '' },
   },
   { _id: false }
 )

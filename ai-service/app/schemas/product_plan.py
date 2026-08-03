@@ -10,6 +10,17 @@ class RoadmapPhase(BaseModel):
     tasks: list[str] = []
 
 
+class PersonaProfile(BaseModel):
+    name: str = ""
+    age: str = ""
+    occupation: str = ""
+    goals: list[str] = []
+    painPoints: list[str] = []
+    motivations: list[str] = []
+    preferredDevices: list[str] = []
+    techComfort: str = ""
+
+
 class ProductPlanResponse(BaseModel):
     executiveSummary: str
     problemStatement: str
@@ -24,6 +35,18 @@ class ProductPlanResponse(BaseModel):
     competitorInsights: list[str] = []
     businessOpportunities: list[str] = []
     potentialRisks: list[str] = []
+    primaryPersona: PersonaProfile | dict = Field(default_factory=dict)
+    secondaryPersona: PersonaProfile | dict = Field(default_factory=dict)
+    userStories: list[str] = []
+    userJourney: list[str] = []
+    mustHave: list[str] = []
+    shouldHave: list[str] = []
+    couldHave: list[str] = []
+    wontHave: list[str] = []
+    sprint1: list[str] = []
+    sprint2: list[str] = []
+    sprint3: list[str] = []
+    estimatedTimeline: str = ""
 
 
 class ReviewResult(BaseModel):
