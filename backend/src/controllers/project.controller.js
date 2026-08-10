@@ -155,7 +155,9 @@ async function deleteProject(req, res) {
       return sendError(res, result.error.status, result.error.message)
     }
 
-    await Report.deleteOne({ projectId: result.project._id })
+    // Step 8: a project can now have multiple report versions - delete all
+    // of them, not just one, or old versions would be orphaned.
+    await Report.deleteMany({ projectId: result.project._id })
     await result.project.deleteOne()
 
     return res.json({

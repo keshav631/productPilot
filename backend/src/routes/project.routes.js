@@ -10,6 +10,7 @@ const {
 const {
   generateProjectReport,
   getProjectReport,
+  submitFeedback,
 } = require('../controllers/report.controller')
 
 const router = express.Router()
@@ -20,6 +21,7 @@ router.post('/', createProject)
 router.get('/', getProjects)
 router.post('/:id/generate', generateProjectReport)
 router.get('/:id/report', getProjectReport)
+router.post('/:id/feedback', submitFeedback)
 router.get('/:id', getProjectById)
 router.patch('/:id', updateProject)
 router.delete('/:id', deleteProject)

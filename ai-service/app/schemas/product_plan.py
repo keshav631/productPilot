@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -58,3 +60,17 @@ class ReviewResult(BaseModel):
 class ProductPlanGenerateResponse(BaseModel):
     report: ProductPlanResponse
     review: ReviewResult
+    thread_id: str
+    status: Literal[
+        "WAITING_FOR_REVIEW",
+        "APPROVED",
+        "CHANGES_REQUESTED",
+    ]
+    revision_count: int = 0
+    revision_limit_reached: bool = False
+
+
+class ProductPlanResumeRequest(BaseModel):
+    thread_id: str = Field(..., min_length=1)
+    decision: Literal["APPROVE", "REQUEST_CHANGES"]
+    feedback: str | None = None

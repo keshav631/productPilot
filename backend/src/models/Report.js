@@ -39,18 +39,73 @@ const generatedContentSchema = new mongoose.Schema(
   { _id: false }
 )
 
+const REPORT_STATUSES = [
+  'GENERATED',
+  'WAITING_FOR_REVIEW',
+  'CHANGES_REQUESTED',
+  'APPROVED',
+]
+
 const reportSchema = new mongoose.Schema(
   {
     projectId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Project',
       required: true,
-      unique: true,
       index: true,
     },
     generatedContent: {
       type: generatedContentSchema,
       required: true,
+    },
+
+    // --- Step 8: Human-in-the-Loop versioning ---
+    // Every generate/feedback call inserts a new version instead of
+    // overwriting the previous one; older versions are never deleted.
+    version: {
+      type: Number,
+      required: true,
+      default: 1,
+    },
+    parentVersionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Report',
+      default: null,
+    },
+    status: {
+      type: String,
+      enum: {
+        values: REPORT_STATUSES,
+        message: 'Invalid report status',
+      },
+      default: 'GENERATED',
+    },
+    humanFeedback: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    threadId: {
+      type: String,
+      required: true,
+      index: true,
+    },
+    revisionCount: {
+      type: Number,
+      default: 0,
+    },
+    revisionLimitReached: {
+      type: Boolean,
+      default: false,
+    },
+    reviewScore: {
+      type: Number,
+      default: null,
+    },
+    reviewFeedback: {
+      type: String,
+      trim: true,
+      default: '',
     },
   },
   {
@@ -58,4 +113,8 @@ const reportSchema = new mongoose.Schema(
   }
 )
 
+reportSchema.index({ projectId: 1, version: -1 })
+reportSchema.index({ projectId: 1, threadId: 1, version: 1 })
+
 module.exports = mongoose.model('Report', reportSchema)
+module.exports.REPORT_STATUSES = REPORT_STATUSES

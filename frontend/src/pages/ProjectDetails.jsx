@@ -7,6 +7,8 @@ import ConfirmDialog from '../components/ui/ConfirmDialog'
 import SectionTitle from '../components/ui/SectionTitle'
 import EmptyState from '../components/report/EmptyState'
 import SkeletonLoader from '../components/report/SkeletonLoader'
+import HumanReviewPanel from '../components/report/HumanReviewPanel'
+import VersionSelector from '../components/report/VersionSelector'
 import ProductPlanReport from '../components/projects/ProductPlanReport'
 import ProjectFormModal from '../components/projects/ProjectFormModal'
 import {
@@ -17,7 +19,9 @@ import {
 import {
   generateProjectReport,
   getProjectReport,
+  submitReportFeedback,
 } from '../services/reportService'
+import { getReportStatusMeta } from '../utils/reportStatus'
 
 function formatDate(value) {
   if (!value) return '—'
@@ -35,6 +39,8 @@ function ProjectDetails() {
   const navigate = useNavigate()
   const [project, setProject] = useState(null)
   const [report, setReport] = useState(null)
+  const [versions, setVersions] = useState([])
+  const [isLatest, setIsLatest] = useState(true)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [editOpen, setEditOpen] = useState(false)
@@ -42,6 +48,9 @@ function ProjectDetails() {
   const [deleting, setDeleting] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [generateError, setGenerateError] = useState('')
+  const [submittingFeedback, setSubmittingFeedback] = useState(false)
+  const [feedbackError, setFeedbackError] = useState('')
+  const [feedbackWarning, setFeedbackWarning] = useState('')
 
   const loadProject = useCallback(async () => {
     setError('')
@@ -51,13 +60,17 @@ function ProjectDetails() {
       setProject(data)
 
       try {
-        const existingReport = await getProjectReport(id)
-        setReport(existingReport)
+        const reportData = await getProjectReport(id)
+        setReport(reportData.report)
+        setVersions(reportData.versions || [])
+        setIsLatest(reportData.isLatest !== false)
       } catch (reportErr) {
         if (reportErr.response?.status !== 404) {
           console.error('Failed to load report:', reportErr)
         }
         setReport(null)
+        setVersions([])
+        setIsLatest(true)
       }
     } catch (err) {
       const status = err.response?.status
@@ -99,10 +112,14 @@ function ProjectDetails() {
 
   async function handleGenerate() {
     setGenerateError('')
+    setFeedbackError('')
+    setFeedbackWarning('')
     setGenerating(true)
     try {
-      const generated = await generateProjectReport(id)
-      setReport(generated)
+      const data = await generateProjectReport(id)
+      setReport(data.report)
+      setVersions(data.versions || [])
+      setIsLatest(true)
     } catch (err) {
       setGenerateError(
         err.response?.data?.message ||
@@ -110,6 +127,39 @@ function ProjectDetails() {
       )
     } finally {
       setGenerating(false)
+    }
+  }
+
+  async function handleSelectVersion(version) {
+    try {
+      const data = await getProjectReport(id, version)
+      setReport(data.report)
+      setVersions(data.versions || versions)
+      setIsLatest(data.isLatest !== false)
+    } catch (err) {
+      console.error('Failed to load report version:', err)
+    }
+  }
+
+  async function handleFeedback(decision, feedbackText) {
+    setFeedbackError('')
+    setFeedbackWarning('')
+    setSubmittingFeedback(true)
+    try {
+      const data = await submitReportFeedback(id, decision, feedbackText)
+      setReport(data.report)
+      setVersions(data.versions || versions)
+      setIsLatest(true)
+      if (data.warning) {
+        setFeedbackWarning(data.warning)
+      }
+    } catch (err) {
+      setFeedbackError(
+        err.response?.data?.message ||
+          'Unable to process your feedback. Please try again.'
+      )
+    } finally {
+      setSubmittingFeedback(false)
     }
   }
 
@@ -133,6 +183,9 @@ function ProjectDetails() {
   }
 
   const hasReport = Boolean(report?.generatedContent)
+  const statusMeta = hasReport ? getReportStatusMeta(report.status) : null
+  const showHumanReview = hasReport && isLatest && report.status === 'WAITING_FOR_REVIEW'
+  const showLimitBanner = hasReport && isLatest && report.revisionLimitReached
 
   return (
     <div className="space-y-6">
@@ -147,8 +200,12 @@ function ProjectDetails() {
         </div>
         <div className="flex flex-wrap gap-2">
           {hasReport && (
-            <Button onClick={handleGenerate} disabled={generating}>
-              {generating ? 'Generating Product Plan...' : 'Generate Product Plan'}
+            <Button
+              onClick={handleGenerate}
+              disabled={generating || submittingFeedback}
+              variant="secondary"
+            >
+              {generating ? 'Generating Product Plan...' : 'Start Over'}
             </Button>
           )}
           <Button variant="secondary" onClick={() => setEditOpen(true)} disabled={generating}>
@@ -191,14 +248,23 @@ function ProjectDetails() {
       </Card>
 
       <div className="space-y-3">
-        <SectionTitle
-          title="Generated Product Plan"
-          subtitle={
-            hasReport && report.updatedAt
-              ? `Last generated ${formatDate(report.updatedAt)}`
-              : 'AI-generated product planning document'
-          }
-          className="mb-0"
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <SectionTitle
+            title="Generated Product Plan"
+            subtitle={
+              hasReport && report.updatedAt
+                ? `Last updated ${formatDate(report.updatedAt)}`
+                : 'AI-generated product planning document'
+            }
+            className="mb-0"
+          />
+          {statusMeta && <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>}
+        </div>
+
+        <VersionSelector
+          versions={versions}
+          selectedVersion={report?.version}
+          onSelect={handleSelectVersion}
         />
 
         {generateError && (
@@ -207,10 +273,46 @@ function ProjectDetails() {
           </p>
         )}
 
+        {feedbackError && (
+          <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            {feedbackError}
+          </p>
+        )}
+
+        {feedbackWarning && (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            {feedbackWarning}
+          </p>
+        )}
+
+        {showLimitBanner && (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            Maximum revision limit reached. This is the final version - no further changes
+            can be requested for this workflow.
+          </p>
+        )}
+
         {generating ? (
           <SkeletonLoader />
         ) : hasReport ? (
-          <ProductPlanReport content={report.generatedContent} />
+          <>
+            <ProductPlanReport content={report.generatedContent} />
+            {submittingFeedback && (
+              <Card>
+                <div className="flex items-center gap-3">
+                  <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-ink border-t-transparent" />
+                  <p className="text-sm font-medium text-ink">Updating your product plan...</p>
+                </div>
+              </Card>
+            )}
+            {showHumanReview && !submittingFeedback && (
+              <HumanReviewPanel
+                submitting={submittingFeedback}
+                onApprove={() => handleFeedback('APPROVE')}
+                onRequestChanges={(feedbackText) => handleFeedback('REQUEST_CHANGES', feedbackText)}
+              />
+            )}
+          </>
         ) : (
           <EmptyState onGenerate={handleGenerate} generating={generating} />
         )}
